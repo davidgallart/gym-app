@@ -1,3 +1,5 @@
+export const MUSCLE_GROUPS = ["Abdominales", "Brazo", "Espalda", "Hombro", "Pecho", "Pierna"];
+
 export const NO_GROUP_VALUE = "__NO_GROUP__";
 export const NO_GROUP_LABEL = "Sin grupo muscular";
 

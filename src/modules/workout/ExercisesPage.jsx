@@ -1,9 +1,20 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, Dumbbell, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { createExercise, deleteExercise, getExercises, updateExercise } from "../../shared/api/exerciseService";
-import { getGroupLabel, getGroupValue } from "../../shared/lib/exerciseGroups";
+import { MUSCLE_GROUPS, getGroupLabel, getGroupValue } from "../../shared/lib/exerciseGroups";
 import { useToast } from "../../shared/components/ToastProvider";
 import "../../styles/modules/workout.css";
+
+function MuscleGroupSelect({ value, onChange }) {
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="" disabled>Grupo muscular</option>
+      {MUSCLE_GROUPS.map((group) => (
+        <option key={group} value={group}>{group}</option>
+      ))}
+    </select>
+  );
+}
 
 export default function ExercisesPage({ onBackToWorkout }) {
   const [exercises, setExercises] = useState([]);
@@ -38,6 +49,11 @@ export default function ExercisesPage({ onBackToWorkout }) {
       return;
     }
 
+    if (!newMuscleGroup) {
+      showToast("Elige el grupo muscular", "error");
+      return;
+    }
+
     try {
       const created = await createExercise({ name: newExerciseName, muscleGroup: newMuscleGroup });
       setExercises((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)));
@@ -64,6 +80,11 @@ export default function ExercisesPage({ onBackToWorkout }) {
   async function handleUpdateExercise(exerciseId) {
     if (!editName.trim()) {
       showToast("El nombre no puede estar vacío", "error");
+      return;
+    }
+
+    if (!editMuscleGroup) {
+      showToast("Elige el grupo muscular", "error");
       return;
     }
 
@@ -112,7 +133,7 @@ export default function ExercisesPage({ onBackToWorkout }) {
         <h3>Nuevo ejercicio</h3>
         <form className="inline-form" onSubmit={handleCreateExercise}>
           <input placeholder="Ej: Press banca" value={newExerciseName} onChange={(e) => setNewExerciseName(e.target.value)} />
-          <input placeholder="Grupo muscular, opcional" value={newMuscleGroup} onChange={(e) => setNewMuscleGroup(e.target.value)} />
+          <MuscleGroupSelect value={newMuscleGroup} onChange={setNewMuscleGroup} />
           <button className="primary-button"><Plus size={18} /> Crear</button>
         </form>
       </section>
@@ -137,7 +158,7 @@ export default function ExercisesPage({ onBackToWorkout }) {
                 {editingId === exercise.id ? (
                   <div className="edit-block">
                     <input value={editName} onChange={(e) => setEditName(e.target.value)} />
-                    <input value={editMuscleGroup} onChange={(e) => setEditMuscleGroup(e.target.value)} placeholder="Grupo muscular" />
+                    <MuscleGroupSelect value={editMuscleGroup} onChange={setEditMuscleGroup} />
                     <div className="split-actions">
                       <button className="secondary-button" type="button" onClick={cancelEdit}>Cancelar</button>
                       <button className="primary-button success-button" type="button" onClick={() => handleUpdateExercise(exercise.id)}>Guardar</button>

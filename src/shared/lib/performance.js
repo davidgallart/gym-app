@@ -16,11 +16,10 @@ export const PERFORMANCE_INFO = "El Rendimiento ajustado punt√∫a cada serie seg√
 
 
 const SYNERGY_GROUPS = {
-  pecho: ["hombro", "triceps"],
-  hombro: ["pecho", "triceps"],
-  triceps: ["pecho", "hombro"],
-  espalda: ["biceps"],
-  biceps: ["espalda"],
+  pecho: ["hombro", "brazo"],
+  hombro: ["pecho", "brazo"],
+  espalda: ["brazo"],
+  brazo: ["pecho", "hombro", "espalda"],
 };
 
 export function selectTopSets(sets, max = 3) {
