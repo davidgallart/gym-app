@@ -15,7 +15,6 @@ function getAudioContext() {
   return audioContext;
 }
 
-// Se llama en cada toque: solo desbloquea el audio, nunca reproduce nada.
 export function unlockAudio() {
   getAudioContext();
 }
@@ -75,7 +74,6 @@ function ringBell(ctx) {
   }
 }
 
-// Margen para que el audio termine de reanudarse; si tarda más, la campana no suena tarde.
 const RESUME_TOLERANCE_MS = 3000;
 
 export function playRestEndBell() {

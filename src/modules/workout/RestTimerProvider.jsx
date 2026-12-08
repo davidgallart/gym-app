@@ -82,7 +82,6 @@ export function RestTimerProvider({ children }) {
     [runTimer]
   );
 
-  // Recupera un descanso en curso tras recargar o volver a abrir la app.
   useEffect(() => {
     const endAt = readStoredEndAt();
     if (endAt === null) return;
@@ -92,11 +91,9 @@ export function RestTimerProvider({ children }) {
       return;
     }
 
-    // Si terminó mientras la app estaba cerrada, se descarta sin sonar.
     clearStoredEndAt();
   }, [runTimer]);
 
-  // Prepara el audio en cada toque (no reproduce nada) para que la campana pueda sonar a su hora.
   useEffect(() => {
     window.addEventListener("pointerdown", unlockAudio, { passive: true });
     window.addEventListener("keydown", unlockAudio);

@@ -3,13 +3,6 @@ import { isIsoDate } from "../lib/date";
 
 const POSITION_CHUNK_SIZE = 50;
 
-async function currentUserId() {
-  const { data, error } = await supabase.auth.getUser();
-  if (error) throw error;
-  if (!data.user) throw new Error("Usuario no autenticado");
-  return data.user.id;
-}
-
 function assertValidSets(sets) {
   if (!Array.isArray(sets) || sets.length === 0) {
     throw new Error("Añade al menos una serie");
@@ -34,80 +27,31 @@ function assertValidSets(sets) {
     ) {
       throw new Error(`Serie ${index + 1}: peso y repeticiones deben ser números válidos`);
     }
+
+    if (!Number.isInteger(numericReps)) {
+      throw new Error(`Serie ${index + 1}: las repeticiones deben ser un número entero`);
+    }
   });
 }
 
-export async function saveWorkout({ workoutDate, exercises }) {
+export async function saveWorkoutExercise({ workoutDate, exerciseId, sets }) {
   if (!isIsoDate(workoutDate)) {
     throw new Error("La fecha del entrenamiento no es válida");
   }
 
-  const selectedExercises = exercises.filter((item) => item.exerciseId);
-
-  if (selectedExercises.length < 1) {
+  if (!exerciseId) {
     throw new Error("Selecciona un ejercicio y añade al menos una serie");
   }
 
-  selectedExercises.forEach((exercise) => assertValidSets(exercise.sets));
+  assertValidSets(sets);
 
-  const userId = await currentUserId();
+  const { error } = await supabase.rpc("save_workout_exercise", {
+    p_workout_date: workoutDate,
+    p_exercise_id: exerciseId,
+    p_sets: sets.map((set) => ({ reps: Number(set.reps), weight: Number(set.weight) })),
+  });
 
-  let { data: workout, error: findWorkoutError } = await supabase
-    .from("workouts")
-    .select("id, workout_date")
-    .eq("user_id", userId)
-    .eq("workout_date", workoutDate)
-    .maybeSingle();
-
-  if (findWorkoutError) throw findWorkoutError;
-
-  if (!workout) {
-    const { data: createdWorkout, error: workoutError } = await supabase
-      .from("workouts")
-      .insert({ user_id: userId, workout_date: workoutDate })
-      .select()
-      .single();
-
-    if (workoutError) throw workoutError;
-    workout = createdWorkout;
-  }
-
-  const { data: existingExercises, error: orderError } = await supabase
-    .from("workout_exercises")
-    .select("exercise_order")
-    .eq("workout_id", workout.id);
-
-  if (orderError) throw orderError;
-
-  const maxOrder = Math.max(0, ...(existingExercises ?? []).map((item) => Number(item.exercise_order) || 0));
-
-  for (let i = 0; i < selectedExercises.length; i++) {
-    const exercise = selectedExercises[i];
-
-    const { data: workoutExercise, error: workoutExerciseError } = await supabase
-      .from("workout_exercises")
-      .insert({
-        workout_id: workout.id,
-        exercise_id: exercise.exerciseId,
-        exercise_order: maxOrder + i + 1,
-      })
-      .select()
-      .single();
-
-    if (workoutExerciseError) throw workoutExerciseError;
-
-    const setsToInsert = exercise.sets.map((set, index) => ({
-      workout_exercise_id: workoutExercise.id,
-      set_number: index + 1,
-      reps: Number(set.reps),
-      weight: Number(set.weight),
-    }));
-
-    const { error: setsError } = await supabase.from("workout_sets").insert(setsToInsert);
-    if (setsError) throw setsError;
-  }
-
-  return workout;
+  if (error) throw error;
 }
 
 export async function getWorkoutHistoryPage({ limit = 5, offset = 0 } = {}) {

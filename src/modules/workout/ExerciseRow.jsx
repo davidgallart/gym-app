@@ -274,9 +274,9 @@ export default function ExerciseRow({
       type: "group",
       nextValue: value,
       currentName,
-      onSave: () => {
-        onSaveAndSwitchExercise?.("");
-        setSelectedMuscleGroup(value);
+      onSave: async () => {
+        const saved = await onSaveAndSwitchExercise?.("");
+        if (saved) setSelectedMuscleGroup(value);
       },
       onDiscard: () => {
         setSelectedMuscleGroup(value);
@@ -480,7 +480,7 @@ export default function ExerciseRow({
               </button>
             </div>
             <input type="number" inputMode="decimal" placeholder="Kg" value={set.weight} onChange={(e) => updateSet(setIndex, "weight", e.target.value)} onBlur={(e) => handleInputBlur(e, setIndex, "weight")} />
-            <input type="number" inputMode="numeric" placeholder="Reps" value={set.reps} onChange={(e) => updateSet(setIndex, "reps", e.target.value)} onBlur={(e) => handleInputBlur(e, setIndex, "reps")} />
+            <input type="number" inputMode="numeric" step="1" placeholder="Reps" value={set.reps} onChange={(e) => updateSet(setIndex, "reps", e.target.value)} onBlur={(e) => handleInputBlur(e, setIndex, "reps")} />
           </div>
         ))}
       </div>

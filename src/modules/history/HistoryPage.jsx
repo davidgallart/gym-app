@@ -304,6 +304,7 @@ export default function HistoryPage() {
                           <input
                             type="number"
                             inputMode="numeric"
+                            step="1"
                             value={set.reps}
                             onChange={(e) => updateSet(setIndex, "reps", e.target.value)}
                             placeholder="Reps"

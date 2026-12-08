@@ -4,7 +4,7 @@ import { ListPlus, Save } from "lucide-react";
 import ExerciseRow from "./ExerciseRow";
 import { useToast } from "../../shared/components/ToastProvider";
 import { getExercisesForPicker } from "../../shared/api/exerciseService";
-import { saveWorkout } from "../../shared/api/workoutService";
+import { saveWorkoutExercise } from "../../shared/api/workoutService";
 import { toIsoDate } from "../../shared/lib/date";
 import "../../styles/modules/workout.css";
 
@@ -51,12 +51,23 @@ function saveDraft(workoutDate, exercise) {
   );
 }
 
+function getSaveErrorMessage(error) {
+  const message = String(error?.message ?? "");
+
+  if (/failed to fetch|network|load failed/i.test(message)) {
+    return "Sin conexión. No se ha guardado, pero tus series siguen aquí: vuelve a intentarlo.";
+  }
+
+  return message || "No se ha podido guardar el ejercicio";
+}
+
 export default function WorkoutPage({ onGoToExercises }) {
-  const draft = loadDraft();
+  const [initialDraft] = useState(loadDraft);
   const [exercises, setExercises] = useState([]);
-  const [workoutDate, setWorkoutDate] = useState(draft?.workoutDate || toIsoDate());
-  const [currentExercise, setCurrentExercise] = useState(draft?.exercise || emptyExercise());
+  const [workoutDate, setWorkoutDate] = useState(initialDraft?.workoutDate || toIsoDate());
+  const [currentExercise, setCurrentExercise] = useState(initialDraft?.exercise || emptyExercise());
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const firstDraftWrite = useRef(true);
   const { showToast } = useToast();
 
@@ -91,34 +102,38 @@ export default function WorkoutPage({ onGoToExercises }) {
     localStorage.removeItem(DRAFT_KEY);
   }
 
-  async function handleSaveWorkout() {
+  async function saveCurrentExercise() {
+    if (savingRef.current) return false;
+    savingRef.current = true;
     setSaving(true);
 
     try {
-      await saveWorkout({ workoutDate, exercises: [currentExercise] });
-      resetCurrentExercise();
-      loadExercises({ silent: true });
+      await saveWorkoutExercise({
+        workoutDate,
+        exerciseId: currentExercise.exerciseId,
+        sets: currentExercise.sets,
+      });
       showToast("Ejercicio guardado en el entrenamiento de hoy", "success");
+      loadExercises({ silent: true });
+      return true;
     } catch (error) {
-      showToast(error.message, "error");
+      showToast(getSaveErrorMessage(error), "error");
+      return false;
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }
 
-  async function handleSaveAndSwitchExercise(nextExerciseId) {
-    setSaving(true);
+  async function handleSaveWorkout() {
+    const saved = await saveCurrentExercise();
+    if (saved) resetCurrentExercise();
+  }
 
-    try {
-      await saveWorkout({ workoutDate, exercises: [currentExercise] });
-      showToast("Ejercicio guardado en el entrenamiento de hoy", "success");
-      setCurrentExercise({ ...emptyExercise(), exerciseId: nextExerciseId });
-      loadExercises({ silent: true });
-    } catch (error) {
-      showToast(error.message, "error");
-    } finally {
-      setSaving(false);
-    }
+  async function handleSaveAndSwitchExercise(nextExerciseId) {
+    const saved = await saveCurrentExercise();
+    if (saved) setCurrentExercise({ ...emptyExercise(), exerciseId: nextExerciseId });
+    return saved;
   }
 
   return (
