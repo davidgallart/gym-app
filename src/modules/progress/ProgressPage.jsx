@@ -80,7 +80,6 @@ export default function ProgressPage({ onLogout }) {
 
   const selectedExercise = exercises.find((exercise) => exercise.id === selectedExerciseId) ?? null;
   const total = rawSessions.length;
-  const trend = getPerformanceTrend(sessions);
   const totalPages = Math.max(1, Math.ceil(total / RECENT_SESSIONS));
 
   const chartSeries = useMemo(() => getTrendSeries(chartSessions), [chartSessions]);
@@ -319,11 +318,6 @@ export default function ProgressPage({ onLogout }) {
       <section className="card">
         <div className="section-header-row">
           <h3>{selectedExercise ? selectedExercise.name : "Últimas sesiones"}</h3>
-          {!loading && trend && (
-            <span className={`trend-badge ${trend}`} title="Tendencia de las sesiones de esta página">
-              {TREND_LABELS[trend]}
-            </span>
-          )}
         </div>
 
         {loading && <p className="empty">Cargando...</p>}

@@ -1,7 +1,7 @@
 import { formatDisplayDate } from "./date";
 
 const MAX_SETS_PER_DAY = 3;
-const REP_BONUS_FACTOR = 40;
+const REP_BONUS_FACTOR = 45;
 const THIRD_SET_BONUS = 0.02;
 const SECOND_POSITION_DROP = 0.005;
 const THIRD_POSITION_DROP = 0.025;
