@@ -8,11 +8,16 @@ function getAudioContext() {
     audioContext = new AudioCtx();
   }
 
-  if (audioContext.state === "suspended") {
-    audioContext.resume();
+  if (audioContext.state !== "running") {
+    audioContext.resume().catch(() => {});
   }
 
   return audioContext;
+}
+
+// Se llama en cada toque: solo desbloquea el audio, nunca reproduce nada.
+export function unlockAudio() {
+  getAudioContext();
 }
 
 function getMasterNode(ctx) {
@@ -55,10 +60,7 @@ function scheduleBell(ctx, dest, when, volume) {
   }
 }
 
-export function playRestEndBell() {
-  const ctx = getAudioContext();
-  if (!ctx) return;
-
+function ringBell(ctx) {
   const master = getMasterNode(ctx);
   const now = ctx.currentTime;
 
@@ -71,4 +73,25 @@ export function playRestEndBell() {
   for (const strike of strikes) {
     scheduleBell(ctx, master, now + strike.offset, strike.volume);
   }
+}
+
+// Margen para que el audio termine de reanudarse; si tarda más, la campana no suena tarde.
+const RESUME_TOLERANCE_MS = 3000;
+
+export function playRestEndBell() {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  if (ctx.state === "running") {
+    ringBell(ctx);
+    return;
+  }
+
+  const deadline = Date.now() + RESUME_TOLERANCE_MS;
+  ctx
+    .resume()
+    .then(() => {
+      if (Date.now() < deadline) ringBell(ctx);
+    })
+    .catch(() => {});
 }
