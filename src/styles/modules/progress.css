@@ -46,11 +46,12 @@
 .sessions-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px 18px;
   margin-top: 14px;
 }
 
 .session-card {
+  position: relative;
   display: grid;
   align-content: start;
   gap: 8px;
@@ -59,6 +60,52 @@
   background: var(--surface);
   border: 1px solid var(--border-soft);
   min-width: 0;
+}
+
+.sessions-grid-latest .session-card {
+  border-color: color-mix(in srgb, var(--white) var(--fade), var(--border-soft));
+}
+
+.sessions-grid-latest .session-card:first-child {
+  border-color: var(--red);
+}
+
+.sessions-grid-latest .session-card:nth-child(2) {
+  --fade: 50%;
+}
+
+.sessions-grid-latest .session-card:nth-child(3) {
+  --fade: 31%;
+}
+
+.sessions-grid-latest .session-card:nth-child(4) {
+  --fade: 21%;
+}
+
+.sessions-grid-latest .session-card:nth-child(5) {
+  --fade: 12%;
+}
+
+.sessions-grid-latest .session-card:nth-child(6) {
+  --fade: 5%;
+}
+
+.session-card:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -12px;
+  width: 7px;
+  height: 7px;
+  border: solid var(--muted);
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+@media (max-width: 899px) {
+  .session-card:nth-child(3n)::after {
+    display: none;
+  }
 }
 
 .session-card-header {

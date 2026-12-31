@@ -405,7 +405,7 @@ export default function ProgressPage({ onLogout }) {
         )}
 
         {!loading && sessions.length > 0 && (
-          <div className="sessions-grid">
+          <div className={`sessions-grid${page === 1 ? " sessions-grid-latest" : ""}`}>
             {sessions.map((session) => (
               <div className="session-card" key={session.date}>
                 <div className="session-card-header">
