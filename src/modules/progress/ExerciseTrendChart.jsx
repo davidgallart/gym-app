@@ -1,5 +1,6 @@
 import React from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { formatDisplayDate } from "../../shared/lib/date";
 import { formatOrdinal, formatSet } from "../../shared/lib/performance";
 
 function ScoreDot({ cx, cy }) {
@@ -15,7 +16,7 @@ function TrendTooltip({ active, payload }) {
 
   return (
     <div className="chart-tooltip">
-      <strong>{point.date}</strong>
+      <strong>{formatDisplayDate(point.date)}</strong>
       <span>Índice: {Number(point.score).toFixed(1)}</span>
       {position && (
         <span>

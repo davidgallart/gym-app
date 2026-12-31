@@ -23,14 +23,6 @@
   flex-wrap: wrap;
 }
 
-.chart-header-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
 .chart-window {
   display: inline-flex;
   align-items: center;

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { Info, LogOut, ChevronLeft, ChevronRight } from "lucide-react";
+import { Info, LineChart, LogOut, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { getExercisesForPicker } from "../../shared/api/exerciseService";
 import ConfirmDialog from "../../shared/components/ConfirmDialog";
 import {
@@ -10,12 +10,11 @@ import {
 import {
   PERFORMANCE_INFO,
   formatOrdinal,
-  formatSet,
   getPerformanceTrend,
   getTrendSeries,
   selectTopSets,
 } from "../../shared/lib/performance";
-import { formatDisplayDate, monthsAgoIsoDate } from "../../shared/lib/date";
+import { formatShortDate, monthsAgoIsoDate } from "../../shared/lib/date";
 import {
   filterExercisesByGroup,
   getGroupLabel,
@@ -24,7 +23,7 @@ import {
 } from "../../shared/lib/exerciseGroups";
 import "../../styles/modules/progress.css";
 
-const RECENT_SESSIONS = 4;
+const RECENT_SESSIONS = 6;
 const CHART_BLOCK_SIZE = 20;
 const SESSION_WINDOW_OPTIONS = [4, 8, 12, 20];
 const MONTH_WINDOW_OPTIONS = [1, 2, 3, 4];
@@ -275,7 +274,7 @@ export default function ProgressPage({ onLogout }) {
             </button>
           )}
         </div>
-        <div className="selector-stack">
+        <div className="selector-stack progress-selectors">
           <label>
             Grupo muscular
             <select
@@ -316,9 +315,88 @@ export default function ProgressPage({ onLogout }) {
       {message && <p className="message">{message}</p>}
 
       <section className="card">
-        <div className="section-header-row">
+        <div className="progress-title-row">
           <h3>{selectedExercise ? selectedExercise.name : "Últimas sesiones"}</h3>
+          <button
+            type="button"
+            className="primary-button small-button chart-toggle"
+            onClick={() => setChartVisible((visible) => !visible)}
+            disabled={!selectedExerciseId || total < 2}
+            aria-expanded={chartVisible}
+            title={total < 2 ? "Necesitas al menos 2 sesiones para ver la tendencia" : undefined}
+          >
+            {chartVisible ? <X size={16} /> : <LineChart size={16} />}
+            {chartVisible ? "Cerrar" : "Gráfico"}
+          </button>
         </div>
+
+        {chartVisible && (
+          <div className="trend-panel">
+            <div className="trend-header">
+              <div className="trend-status">
+                {chartTrend && (
+                  <span className={`trend-badge ${chartTrend}`} title={`Tendencia ${windowLabel}`}>
+                    {TREND_LABELS[chartTrend]}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="exercise-tool-button exercise-tool-button-gray"
+                  onClick={() => setInfoOpen(true)}
+                  aria-haspopup="dialog"
+                  title="Qué es el Rendimiento ajustado"
+                  aria-label="Qué es el Rendimiento ajustado"
+                >
+                  <Info size={18} />
+                </button>
+              </div>
+              <label className="chart-window">
+                <select aria-label="Rango" value={windowSize} onChange={(e) => setWindowSize(e.target.value)}>
+                  <optgroup label="Sesiones">
+                    {SESSION_WINDOW_OPTIONS.map((size) => (
+                      <option key={size} value={size}>Últimas {size} sesiones</option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Tiempo">
+                    {MONTH_WINDOW_OPTIONS.map((months) => (
+                      <option key={`${months}m`} value={`${months}m`}>
+                        {months === 1 ? "Último mes" : `Últimos ${months} meses`}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <option value="all">Todo</option>
+                </select>
+              </label>
+            </div>
+
+            {chartSessions.length < 2 && (
+              <p className="empty">
+                {chartLoading
+                  ? "Cargando gráfico..."
+                  : isMonthWindow(windowSize)
+                    ? "No hay suficientes sesiones en este rango."
+                    : "Necesitas al menos 2 sesiones para ver la tendencia."}
+              </p>
+            )}
+
+            {chartSessions.length >= 2 && (
+              <>
+                {chartLoading && (
+                  <p className="chart-hint">
+                    Cargando historial… ({chartSessions.length} sesiones)
+                  </p>
+                )}
+                <div className="chart-legend-note">
+                  <span><i className="legend-dot score"></i>Rendimiento ajustado</span>
+                  <span><i className="legend-dot trend"></i>Tendencia</span>
+                </div>
+                <Suspense fallback={<p className="empty">Cargando gráfica...</p>}>
+                  <ExerciseTrendChart data={chartSeries} />
+                </Suspense>
+              </>
+            )}
+          </div>
+        )}
 
         {loading && <p className="empty">Cargando...</p>}
 
@@ -328,26 +406,25 @@ export default function ProgressPage({ onLogout }) {
 
         {!loading && sessions.length > 0 && (
           <div className="sessions-grid">
-            {sessions.map((session, index) => (
+            {sessions.map((session) => (
               <div className="session-card" key={session.date}>
                 <div className="session-card-header">
-                  <strong>Día {(page - 1) * RECENT_SESSIONS + index + 1}</strong>
-                  <span>{formatDisplayDate(session.date)}</span>
+                  <strong>{formatShortDate(session.date)}</strong>
+                  {session.position && (
+                    <p
+                      className="session-order"
+                      title={`${formatOrdinal(session.position.session)} de ${session.position.sessionTotal} en la sesión · ${session.position.group ? formatOrdinal(session.position.group) : "—"} de ${session.position.groupTotal} en ${session.position.groupName ?? "Sin grupo"}`}
+                    >
+                      {formatOrdinal(session.position.session)}/{session.position.sessionTotal}
+                      {" · "}
+                      {session.position.group ? formatOrdinal(session.position.group) : "—"}/{session.position.groupTotal}
+                    </p>
+                  )}
                 </div>
-                {session.position && (
-                  <p
-                    className="session-order"
-                    title={`${formatOrdinal(session.position.session)} de ${session.position.sessionTotal} en la sesión · ${session.position.group ? formatOrdinal(session.position.group) : "—"} de ${session.position.groupTotal} en ${session.position.groupName ?? "Sin grupo"}`}
-                  >
-                    {formatOrdinal(session.position.session)}/{session.position.sessionTotal}
-                    {" · "}
-                    {session.position.group ? formatOrdinal(session.position.group) : "—"}/{session.position.groupTotal}
-                  </p>
-                )}
                 <div className="session-sets">
                   {selectTopSets(session.sets).map((set, setIndex) => (
                     <span className="session-set" key={setIndex}>
-                      {formatSet(set, setIndex)}
+                      {set.weight}Kg x {set.reps}
                     </span>
                   ))}
                 </div>
@@ -365,7 +442,7 @@ export default function ProgressPage({ onLogout }) {
             >
               <ChevronLeft size={16} /> Recientes
             </button>
-            <span>Página {page} de {totalPages}</span>
+            <span>{page} de {totalPages}</span>
             <button
               className="secondary-button small-button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
@@ -374,86 +451,6 @@ export default function ProgressPage({ onLogout }) {
               Anteriores <ChevronRight size={16} />
             </button>
           </div>
-        )}
-      </section>
-
-      <section className={`card ${chartVisible ? "chart-card" : ""}`}>
-        <div className="section-header-row">
-          <h3>Tendencia</h3>
-          <div className="chart-header-controls">
-            <button
-              type="button"
-              className="exercise-tool-button exercise-tool-button-gray"
-              onClick={() => setInfoOpen(true)}
-              aria-haspopup="dialog"
-              title="Qué es el Rendimiento ajustado"
-              aria-label="Qué es el Rendimiento ajustado"
-            >
-              <Info size={18} />
-            </button>
-            {chartVisible && chartTrend && (
-              <span className={`trend-badge ${chartTrend}`} title={`Tendencia ${windowLabel}`}>
-                {TREND_LABELS[chartTrend]}
-              </span>
-            )}
-            {chartVisible && (
-              <label className="chart-window">
-                <span>Rango</span>
-                <select value={windowSize} onChange={(e) => setWindowSize(e.target.value)}>
-                  <optgroup label="Sesiones">
-                    {SESSION_WINDOW_OPTIONS.map((size) => (
-                      <option key={size} value={size}>Últimas {size} sesiones</option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Tiempo">
-                    {MONTH_WINDOW_OPTIONS.map((months) => (
-                      <option key={`${months}m`} value={`${months}m`}>
-                        {months === 1 ? "Último mes" : `Últimos ${months} meses`}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <option value="all">Todo</option>
-                </select>
-              </label>
-            )}
-            <button
-              className="secondary-button small-button"
-              onClick={() => setChartVisible((visible) => !visible)}
-              disabled={!selectedExerciseId || total < 2 || loading}
-              title={total < 2 ? "Necesitas al menos 2 sesiones para ver la tendencia" : undefined}
-            >
-              {chartVisible ? "Ocultar gráfico" : "Ver gráfico"}
-            </button>
-          </div>
-        </div>
-
-        {!chartVisible && <p className="chart-hint">Pulsa “Ver gráfico” para cargar la evolución.</p>}
-
-        {chartVisible && chartSessions.length < 2 && (
-          <p className="empty">
-            {chartLoading
-              ? "Cargando gráfico..."
-              : isMonthWindow(windowSize)
-                ? "No hay suficientes sesiones en este rango."
-                : "Necesitas al menos 2 sesiones para ver la tendencia."}
-          </p>
-        )}
-
-        {chartVisible && chartSessions.length >= 2 && (
-          <>
-            {chartLoading && (
-              <p className="chart-hint">
-                Cargando historial… ({chartSessions.length} sesiones)
-              </p>
-            )}
-            <div className="chart-legend-note">
-              <span><i className="legend-dot score"></i>Rendimiento ajustado</span>
-              <span><i className="legend-dot trend"></i>Tendencia</span>
-            </div>
-            <Suspense fallback={<p className="empty">Cargando gráfica...</p>}>
-              <ExerciseTrendChart data={chartSeries} />
-            </Suspense>
-          </>
         )}
       </section>
 
